@@ -41,7 +41,6 @@
       display: block;
     }
 
-    /* Main Menu menggunakan poster JEBAT_P */
     .menu-screen {
       position: absolute;
       inset: 0;
@@ -51,7 +50,6 @@
       transition: opacity 0.3s ease;
     }
 
-    /* Butang MULA di sebelah kanan watak */
     .btn-mula {
       position: absolute;
       right: 6%;
@@ -77,7 +75,6 @@
       box-shadow: 0 0 20px rgba(218, 165, 32, 0.7);
     }
 
-    /* Butang SKIP di bucu kanan atas */
     .btn-skip {
       position: absolute;
       top: 20px;
@@ -186,13 +183,10 @@
 <body>
 
   <div class="player-container">
-    <!-- Video Player Element -->
     <video id="cinemaVideo" playsinline preload="auto"></video>
 
-    <!-- Butang SKIP (Kanan Atas) -->
-    <button id="btnSkip" class="btn-skip hidden">SKIP.. ⏩</button>
+    <button id="btnSkip" class="btn-skip hidden">SKIP ⏩</button>
 
-    <!-- Main Menu dengan Butang di Sebelah Kanan Karakter -->
     <div id="mainMenu" class="menu-screen">
       <button id="btnMula" class="btn-mula">MULA</button>
     </div>
@@ -246,20 +240,31 @@
 
     function playTrack(fileName) {
       currentTrack = fileName;
-      video.src = `${fileName}.mp4`;
+      btnSkip.classList.add('hidden');
+
+      // encodeURI digunakan bagi mengendalikan fail yang mempunyai ruang kosong seperti 'credit good.mp4'
+      video.src = encodeURI(`${fileName}.mp4`);
       video.load();
-      video.play().then(() => {
-        btnSkip.classList.remove('hidden'); // Papar butang skip semasa video main
-      }).catch(error => {
-        console.warn('Playback requires interaction or ready state:', error);
-      });
+
+      video.oncanplay = () => {
+        video.play().then(() => {
+          btnSkip.classList.remove('hidden');
+        }).catch(error => {
+          console.warn('Playback error / Autoplay blocked:', error);
+        });
+        video.oncanplay = null;
+      };
+
+      video.onerror = () => {
+        console.error(`Gagal memuatkan video: ${fileName}.mp4`);
+      };
     }
 
     // Fungsi Langkau (Skip)
     btnSkip.addEventListener('click', () => {
-      if (video.duration) {
+      if (video.duration && !isNaN(video.duration)) {
         btnSkip.classList.add('hidden');
-        video.currentTime = Math.max(0, video.duration - 0.1); // Lompat ke hujung video
+        video.currentTime = Math.max(0, video.duration - 0.1);
       }
     });
 
@@ -271,7 +276,7 @@
 
     // 2. Automasi Aliran Tamat Video
     video.addEventListener('ended', () => {
-      btnSkip.classList.add('hidden'); // Sembunyikan skip apabila video tamat
+      btnSkip.classList.add('hidden');
 
       if (currentTrack === 'mula') {
         widgetStoryChoice.classList.remove('hidden');
@@ -283,12 +288,14 @@
         widgetChoiceB.classList.remove('hidden');
       } 
       else if (currentTrack === 'E1') {
-        playTrack('credit_good');
+        // Diselaraskan tepat mengikut nama fail GitHub: 'credit good'
+        playTrack('credit good');
       } 
       else if (currentTrack === 'E2') {
+        // Diselaraskan tepat mengikut nama fail GitHub: 'credit_bad'
         playTrack('credit_bad');
       } 
-      else if (currentTrack === 'credit_good') {
+      else if (currentTrack === 'credit good') {
         endingText.innerText = 'ENDING 1: SEJARAH (CREDIT GOOD)';
         endScreen.classList.remove('hidden');
       } 
@@ -336,6 +343,7 @@
       endScreen.classList.add('hidden');
       mainMenu.classList.remove('hidden');
       video.src = '';
+      currentTrack = '';
     });
   </script>
 </body>
